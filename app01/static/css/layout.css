@@ -1,0 +1,152 @@
+/* 书库借阅管理系统 全局样式（绿色主题） */
+body {
+    background-color: #f3f7f2;
+    padding-bottom: 40px;
+}
+
+/* 顶部导航 */
+.library-navbar {
+    background-color: #2e7d32;
+    border-color: #1b5e20;
+}
+.library-navbar .navbar-brand {
+    color: #ffffff;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+.library-navbar .navbar-nav > li > a {
+    color: #e8f5e9;
+}
+.library-navbar .navbar-nav > li > a:hover,
+.library-navbar .navbar-nav > li.open > a {
+    background-color: #1b5e20;
+    color: #ffffff;
+}
+.library-navbar .navbar-right > li > a {
+    color: #e8f5e9;
+}
+.library-navbar .label-admin {
+    background-color: #ffb300;
+    color: #333;
+}
+.library-navbar .label-reader {
+    background-color: #66bb6a;
+}
+
+.hrms-content {
+    margin-top: 18px;
+}
+
+/* 面板 */
+.panel {
+    border: 1px solid #d7e8d5;
+    box-shadow: 0 1px 3px rgba(46, 125, 50, 0.08);
+}
+.panel-heading {
+    background-color: #f1f8ef;
+    border-bottom: 1px solid #d7e8d5;
+}
+.panel-heading .h4 {
+    margin: 4px 0;
+    font-weight: 600;
+    color: #2e7d32;
+}
+
+/* 看板指标卡片 */
+.stat-card {
+    text-align: center;
+    padding: 22px 10px;
+    background: #fff;
+    border: 1px solid #d7e8d5;
+    border-radius: 6px;
+    margin-bottom: 18px;
+}
+.stat-card .stat-num {
+    font-size: 30px;
+    font-weight: 700;
+    color: #2e7d32;
+}
+.stat-card .stat-label {
+    color: #666;
+    margin-top: 6px;
+}
+
+/* 封面缩略图 */
+.cover-thumb {
+    width: 42px;
+    height: 58px;
+    object-fit: cover;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    background: #eee;
+}
+.cover-preview {
+    margin-top: 8px;
+    max-width: 120px;
+    max-height: 160px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+/* 表单错误信息 */
+.error-msg {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+}
+
+/* 分页 */
+.pager-wrap {
+    margin-top: 14px;
+}
+.pager-wrap ul.pagination {
+    margin: 0;
+}
+
+/* 状态徽章 */
+.badge-status {
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+}
+.status-borrowing { background: #fff3e0; color: #e65100; }
+.status-returned  { background: #e8f5e9; color: #2e7d32; }
+.status-overdue   { background: #ffebee; color: #c62828; }
+
+/* 图表容器 */
+.chart-box {
+    background: #fff;
+    border: 1px solid #d7e8d5;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 18px;
+}
+.chart-box .chart-title {
+    font-weight: 600;
+    color: #2e7d32;
+    margin-bottom: 10px;
+}
+.chart-canvas {
+    width: 100%;
+    height: 320px;
+}
+
+/* 实时校验：错误输入框描边（扩展功能 8） */
+.form-control.input-error {
+    border-color: #c62828;
+    box-shadow: 0 0 0 2px rgba(198, 40, 40, 0.12);
+}
+.toolbar-row {
+    margin-bottom: 10px;
+}
+.batch-bar {
+    display: inline-block;
+    margin-right: 10px;
+}
+.chart-toolbar {
+    margin-bottom: 12px;
+}
+.chart-canvas-tall {
+    width: 100%;
+    height: 300px;
+}

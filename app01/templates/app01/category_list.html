@@ -1,0 +1,173 @@
+{% extends 'app01/layout.html' %}
+
+{% block content %}
+<div class="panel panel-default">
+    <div class="panel-heading">
+        <span class="h4">图书分类</span>
+        {% if can_manage %}
+        <button type="button" id="btnAdd" class="btn btn-success pull-right">新建分类</button>
+        {% endif %}
+    </div>
+    <div class="panel-body">
+        <form method="get" class="form-inline" style="margin-bottom:14px;">
+            <input type="text" class="form-control" name="keyword" value="{{ keyword }}"
+                   placeholder="按分类名称搜索">
+            <button type="submit" class="btn btn-default">搜索</button>
+        </form>
+
+        <table class="table table-bordered table-hover">
+            <thead>
+            <tr><th>ID</th><th>分类名称</th><th>描述</th><th>图书数量</th><th>操作</th></tr>
+            </thead>
+            <tbody id="catTbody">
+            {% for row in rows %}
+            <tr uid="{{ row.id }}">
+                <td>{{ row.id }}</td>
+                <td class="col-name">{{ row.name }}</td>
+                <td class="col-desc">{{ row.description }}</td>
+                <td>{{ row.book_count }}</td>
+                <td>
+                    {% if can_manage %}
+                    <button type="button" class="btn btn-primary btn-sm btn-edit">编辑</button>
+                    <button type="button" class="btn btn-danger btn-sm btn-delete">删除</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted">暂无数据</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 新建 / 编辑 共用弹窗 -->
+<div class="modal fade" id="catModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title" id="catModalLabel">新建分类</h4>
+            </div>
+            <div class="modal-body">
+                <form id="catForm" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" id="catId" value="">
+                    <div class="form-group">
+                        <label>分类名称</label>
+                        <input type="text" class="form-control" name="name" id="id_name" placeholder="请输入分类名称">
+                        <span class="text-danger error-msg" data-field="name"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>分类描述</label>
+                        <input type="text" class="form-control" name="description" id="id_description" placeholder="描述（可选）">
+                        <span class="text-danger error-msg" data-field="description"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取 消</button>
+                <button id="btnSave" type="button" class="btn btn-success">保 存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="alert alert-danger" style="margin:0;">
+            <h4>是否确定删除？</h4>
+            <p style="margin:10px 0;">删除后不可恢复；分类下仍有图书时不允许删除。</p>
+            <p style="text-align:right;">
+                <button id="btnConfirmDelete" type="button" class="btn btn-danger">确 定</button>
+                <button type="button" class="btn btn-default" data-dismiss="modal">取 消</button>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    var EDIT_ID, DELETE_ID;
+
+    // 实时校验规则（扩展功能 8）
+    var CATEGORY_RULES = {
+        name: {required: true, minLen: 2, maxLen: 32, label: "分类名称"},
+        description: {maxLen: 128, label: "分类描述"}
+    };
+
+    $(function () {
+        libRealtime("#catForm", CATEGORY_RULES);
+        $("#btnAdd").click(openAdd);
+        $("#btnSave").click(doSave);
+        $("#catTbody").on("click", ".btn-edit", openEdit);
+        $("#catTbody").on("click", ".btn-delete", function () {
+            DELETE_ID = $(this).closest("tr").attr("uid");
+            $("#deleteModal").modal("show");
+        });
+        $("#btnConfirmDelete").click(doDelete);
+    });
+
+    function clearErrors() {
+        $("#catForm .error-msg").text("");
+        $("#catForm .input-error").removeClass("input-error");
+    }
+
+    function openAdd() {
+        EDIT_ID = undefined;
+        $("#catForm")[0].reset();
+        clearErrors();
+        $("#catModalLabel").text("新建分类");
+        $("#catModal").modal("show");
+    }
+
+    function openEdit() {
+        var $tr = $(this).closest("tr");
+        EDIT_ID = $tr.attr("uid");
+        clearErrors();
+        libAjax({
+            url: "/category/detail/" + EDIT_ID + "/", type: "get",
+            onSuccess: function (res) {
+                $("#id_name").val(res.data.name);
+                $("#id_description").val(res.data.description);
+                $("#catModalLabel").text("编辑分类");
+                $("#catModal").modal("show");
+            }
+        });
+    }
+
+    function doSave() {
+        clearErrors();
+        var errors = libCheckAll("#catForm", CATEGORY_RULES);
+        if (errors) {
+            showFieldErrors("#catForm", errors);
+            return;
+        }
+        var url = EDIT_ID ? "/category/edit/" + EDIT_ID + "/" : "/category/add/";
+        libAjax({
+            url: url, data: $("#catForm").serialize(),
+            onSuccess: function () {
+                $("#catModal").modal("hide");
+                location.reload();
+            },
+            onError: function (res) {
+                showFieldErrors("#catForm", res.errors);
+                if (res.error) alert(res.error);
+            }
+        });
+    }
+
+    function doDelete() {
+        libAjax({
+            url: "/category/delete/" + DELETE_ID + "/", type: "get",
+            onSuccess: function () {
+                $("#deleteModal").modal("hide");
+                location.reload();
+            },
+            onError: function (res) { alert(res.error || "删除失败"); }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}六七滚木图书馆{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'plugins/bootstrap-3.4.1/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/layout.css' %}">
+    {% block css %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/theme-light.css' %}">
+</head>
+<body>
+<!-- 顶部导航：菜单由 context_processor 按角色生成 -->
+<nav class="navbar navbar-inverse navbar-static-top library-navbar">
+    <div class="container-fluid">
+        <div class="navbar-header">
+            <a class="navbar-brand" href="/home/">📚 六七滚木图书馆</a>
+        </div>
+        <ul class="nav navbar-nav">
+            {% for item in nav_items %}
+                {% if item.type == "link" %}
+                <li {% if item.active %}class="active"{% endif %}>
+                    <a href="{{ item.url }}">{{ item.title }}</a>
+                </li>
+                {% else %}
+                <li class="dropdown {% if item.active %}active{% endif %}">
+                    <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                        {{ item.title }} <span class="caret"></span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        {% for child in item.children %}
+                        <li><a href="{{ child.url }}">{{ child.title }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+        <!-- 右侧用户下拉 -->
+        <ul class="nav navbar-nav navbar-right">
+            <li>
+                <a href="/home/" title="{{ scope_label }}">
+                    <span class="label {% if is_admin %}label-admin{% else %}label-reader{% endif %}">
+                        {% if is_admin %}管理员{% else %}读者{% endif %}
+                    </span>
+                    {{ request.session.user_name }}
+                </a>
+            </li>
+            <li class="dropdown">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown">
+                    账号 <span class="caret"></span>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="/home/">我的首页</a></li>
+                    <li class="divider"></li>
+                    <li><a href="/logout/">注销登录</a></li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+</nav>
+
+<!-- 操作结果提示 -->
+{% if messages %}
+<div class="container-fluid" style="margin-top:12px;">
+    {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% else %}warning{% endif %} alert-dismissible">
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+        {{ message }}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="container-fluid hrms-content">
+    {% block content %}{% endblock %}
+</div>
+
+<script src="{% static 'js/jquery-3.6.0.min.js' %}"></script>
+<script src="{% static 'plugins/bootstrap-3.4.1/js/bootstrap.min.js' %}"></script>
+
+<!-- 公共 Ajax 封装：统一读取 CSRF、成功/失败提示、错误回填 -->
+<script>
+// 从 cookie 取 csrftoken（与 Django CsrfViewMiddleware 配合）
+function getCookie(name) {
+    var cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+            var cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// 统一 Ajax POST：自动带 CSRF、统一错误处理
+function libAjax(options) {
+    var settings = $.extend({
+        type: 'POST',
+        dataType: 'JSON',
+        headers: {'X-CSRFToken': getCookie('csrftoken')}
+    }, options);
+    return $.ajax(settings).done(function (res) {
+        if (res.status) {
+            if (options.onSuccess) options.onSuccess(res);
+        } else {
+            if (options.onError) options.onError(res);
+            else if (res.error) alert(res.error);
+        }
+    }).fail(function () {
+        alert('网络异常，请稍后重试');
+    });
+}
+
+// 把字段级错误回填到对应输入框下方
+function showFieldErrors(formSel, errors) {
+    $(formSel + ' .error-msg').text('');
+    if (!errors) return;
+    $.each(errors, function (field, msg) {
+        var $tip = $(formSel + ' .error-msg[data-field="' + field + '"]');
+        if ($tip.length) $tip.text(msg);
+    });
+}
+
+/* ===== 前端实时校验（扩展功能 8） =====
+   用法：libRealtime("#bookForm", {title: {required: true, minLen: 2, maxLen: 64, label: "书名"}});
+   规则键：required / minLen / maxLen / pattern(正则) / isNumber / min / max /
+           dateAfter(另一个字段名, 值不得早于该字段) / custom(函数, 返回错误文案) */
+function libCheckValue(el, rule) {
+    var $el = $(el);
+    var value = ($el.val() || "").toString().trim();
+    var label = rule.label || "该项";
+    if (rule.required && value === "") return "请填写" + label;
+    if (value === "") return "";
+    if (rule.minLen && value.length < rule.minLen) return label + "至少 " + rule.minLen + " 个字符";
+    if (rule.maxLen && value.length > rule.maxLen) return label + "最多 " + rule.maxLen + " 个字符";
+    if (rule.pattern && !rule.pattern.test(value)) return rule.patternMsg || (label + "格式不正确");
+    if (rule.isNumber) {
+        if (!/^-?\d+(\.\d+)?$/.test(value)) return label + "必须是数字";
+        var num = parseFloat(value);
+        if (rule.min !== undefined && num < rule.min) return label + "不能小于 " + rule.min;
+        if (rule.max !== undefined && num > rule.max) return label + "不能大于 " + rule.max;
+    }
+    if (rule.dateAfter) {
+        var other = $el.closest("form").find('[name="' + rule.dateAfter + '"]').val();
+        if (other && value < other) return rule.dateAfterMsg || (label + "不能早于" + rule.dateAfterLabel);
+    }
+    if (rule.custom) return rule.custom(value) || "";
+    return "";
+}
+
+function libRealtime(formSel, rules) {
+    var $form = $(formSel);
+    if (!$form.length) return;
+    $.each(rules, function (field, rule) {
+        var $input = $form.find('[name="' + field + '"]');
+        if (!$input.length) return;
+        $input.on("blur change input", function () {
+            var msg = libCheckValue(this, rule);
+            var $tip = $form.find('.error-msg[data-field="' + field + '"]');
+            if ($tip.length) $tip.text(msg);
+            $(this).toggleClass("input-error", !!msg);
+        });
+    });
+}
+
+// 提交前整体校验：返回错误对象；无错误返回 null
+function libCheckAll(formSel, rules) {
+    var $form = $(formSel), errors = {};
+    $.each(rules, function (field, rule) {
+        var $input = $form.find('[name="' + field + '"]');
+        if (!$input.length) return;
+        var msg = libCheckValue($input[0], rule);
+        if (msg) {
+            errors[field] = msg;
+            $input.addClass("input-error");
+        }
+    });
+    return Object.keys(errors).length ? errors : null;
+}
+</script>
+
+{% block js %}{% endblock %}
+</body>
+</html>

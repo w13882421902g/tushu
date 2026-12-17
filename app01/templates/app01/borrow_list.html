@@ -1,0 +1,278 @@
+{% extends 'app01/layout.html' %}
+
+{% block content %}
+<div class="panel panel-default">
+    <div class="panel-heading">
+        <span class="h4">借阅记录</span>
+        <button type="button" id="btnAdd" class="btn btn-success pull-right">登记借阅</button>
+    </div>
+    <div class="panel-body">
+        <form method="get" class="form-inline" style="margin-bottom:10px;">
+            <input type="text" class="form-control" name="keyword" value="{{ keyword }}" placeholder="书名 / 借阅人">
+            <select class="form-control" name="status">
+                <option value="">全部状态</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if status|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <input type="date" class="form-control" name="date_from" value="{{ date_from }}" style="width:150px;">
+            <span class="text-muted">至</span>
+            <input type="date" class="form-control" name="date_to" value="{{ date_to }}" style="width:150px;">
+            <button type="submit" class="btn btn-default">搜索</button>
+            <a href="/borrow/list/" class="btn btn-link">重置</a>
+            <span class="text-muted">共 {{ total_count }} 条</span>
+        </form>
+
+        <div class="toolbar-row">
+            <button type="button" id="btnBatchReturn" class="btn btn-info btn-sm batch-bar" disabled>批量归还选中</button>
+            {% if can_manage %}
+            <a class="btn btn-default btn-sm" href="/borrow/export/?keyword={{ keyword|urlencode }}&status={{ status }}&date_from={{ date_from }}&date_to={{ date_to }}">导出当前列表 Excel</a>
+            {% endif %}
+        </div>
+
+        <table class="table table-bordered table-hover">
+            <thead>
+            <tr>
+                <th style="width:36px;"><input type="checkbox" id="checkAll"></th>
+                <th>ID</th><th>图书</th><th>借阅人</th><th>借阅日期</th><th>应还日期</th><th>归还日期</th><th>状态</th><th>备注</th><th>操作</th></tr>
+            </thead>
+            <tbody id="borrowTbody">
+            {% for record in borrow_list %}
+            <tr uid="{{ record.id }}">
+                <td><input type="checkbox" class="row-check" value="{{ record.id }}"></td>
+                <td>{{ record.id }}</td>
+                <td>{{ record.book.title }}</td>
+                <td>{{ record.borrower.username }}</td>
+                <td>{{ record.borrow_date }}</td>
+                <td>{{ record.due_date }}</td>
+                <td>{{ record.return_date|default:"-" }}</td>
+                <td>
+                    {% if record.status == 1 %}<span class="badge-status status-borrowing">借阅中</span>
+                    {% elif record.status == 2 %}<span class="badge-status status-returned">已归还</span>
+                    {% else %}<span class="badge-status status-overdue">逾期</span>{% endif %}
+                </td>
+                <td>{{ record.remark }}</td>
+                <td>
+                    {% if record.status == 1 %}
+                    <button type="button" class="btn btn-info btn-sm btn-return">归还</button>
+                    {% endif %}
+                    {% if can_manage %}
+                    <button type="button" class="btn btn-primary btn-sm btn-edit">编辑</button>
+                    <button type="button" class="btn btn-danger btn-sm btn-delete">删除</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="10" class="text-center text-muted">暂无借阅记录</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <nav class="pager-wrap">
+            <ul class="pagination">{{ page_string }}</ul>
+        </nav>
+    </div>
+</div>
+
+<!-- 新建 / 编辑 共用弹窗 -->
+<div class="modal fade" id="borrowModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title" id="borrowModalLabel">登记借阅</h4>
+            </div>
+            <div class="modal-body">
+                <form id="borrowForm" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" id="borrowId" value="">
+                    <div class="form-group">
+                        <label>所借图书</label>
+                        <select class="form-control" name="book" id="id_book">
+                            {% for book in book_list %}
+                            <option value="{{ book.id }}">{{ book.title }}（库存 {{ book.stock }}）</option>
+                            {% endfor %}
+                        </select>
+                        <span class="text-danger error-msg" data-field="book"></span>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>借阅日期</label>
+                                <input type="date" class="form-control" name="borrow_date" id="id_borrow_date">
+                                <span class="text-danger error-msg" data-field="borrow_date"></span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>应还日期</label>
+                                <input type="date" class="form-control" name="due_date" id="id_due_date">
+                                <span class="text-danger error-msg" data-field="due_date"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group"{% if not can_manage %} style="display:none;"{% endif %}>
+                        <label>状态</label>
+                        <select class="form-control" name="status" id="id_status">
+                            <option value="1">借阅中</option>
+                            <option value="2">已归还</option>
+                            <option value="3">逾期</option>
+                        </select>
+                        <span class="text-danger error-msg" data-field="status"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>备注</label>
+                        <input type="text" class="form-control" name="remark" id="id_remark">
+                        <span class="text-danger error-msg" data-field="remark"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取 消</button>
+                <button id="btnSave" type="button" class="btn btn-success">保 存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="alert alert-danger" style="margin:0;">
+            <h4>是否确定删除该记录？</h4>
+            <p style="text-align:right;">
+                <button id="btnConfirmDelete" type="button" class="btn btn-danger">确 定</button>
+                <button type="button" class="btn btn-default" data-dismiss="modal">取 消</button>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    var EDIT_ID, DELETE_ID;
+
+    // 实时校验规则（扩展功能 8）
+    var BORROW_RULES = {
+        book: {required: true, label: "所借图书"},
+        borrow_date: {required: true, label: "借阅日期"},
+        due_date: {required: true, label: "应还日期", dateAfter: "borrow_date",
+                   dateAfterLabel: "借阅日期", dateAfterMsg: "应还日期不能早于借阅日期"}
+    };
+
+    $(function () {
+        libRealtime("#borrowForm", BORROW_RULES);
+        $("#btnAdd").click(openAdd);
+        $("#btnSave").click(doSave);
+        $("#borrowTbody").on("click", ".btn-edit", openEdit);
+        $("#borrowTbody").on("click", ".btn-delete", function () {
+            DELETE_ID = $(this).closest("tr").attr("uid");
+            $("#deleteModal").modal("show");
+        });
+        $("#borrowTbody").on("click", ".btn-return", function () {
+            var id = $(this).closest("tr").attr("uid");
+            if (!confirm("确认归还该书？")) return;
+            libAjax({
+                url: "/borrow/return/" + id + "/", type: "get",
+                onSuccess: function () { location.reload(); },
+                onError: function (res) { alert(res.error || "归还失败"); }
+            });
+        });
+        $("#btnConfirmDelete").click(doDelete);
+
+        // ===== 批量归还（扩展功能 4） =====
+        $("#checkAll").on("change", function () {
+            $(".row-check").prop("checked", this.checked);
+            refreshBatchBtn();
+        });
+        $("#borrowTbody").on("change", ".row-check", function () {
+            $("#checkAll").prop("checked", $(".row-check").length === $(".row-check:checked").length);
+            refreshBatchBtn();
+        });
+        $("#btnBatchReturn").on("click", doBatchReturn);
+    });
+
+    function refreshBatchBtn() {
+        var count = $(".row-check:checked").length;
+        $("#btnBatchReturn").prop("disabled", count === 0)
+            .text(count ? ("批量归还选中（" + count + "）") : "批量归还选中");
+    }
+
+    function doBatchReturn() {
+        var ids = $(".row-check:checked").map(function () { return this.value; }).get();
+        if (!ids.length) return;
+        if (!confirm("确定把选中的 " + ids.length + " 条记录标记为已归还？已归还的记录会自动跳过。")) return;
+        libAjax({
+            url: "/borrow/batch/return/", type: "post", data: {ids: ids.join(",")},
+            onSuccess: function (res) { alert(res.message); location.reload(); },
+            onError: function (res) { alert(res.error || "批量归还失败"); }
+        });
+    }
+
+    function clearErrors() {
+        $("#borrowForm .error-msg").text("");
+        $("#borrowForm .input-error").removeClass("input-error");
+    }
+
+    function openAdd() {
+        EDIT_ID = undefined;
+        $("#borrowForm")[0].reset();
+        clearErrors();
+        // 默认借阅日期为今天，应还日期为 30 天后
+        var today = new Date();
+        var due = new Date();
+        due.setDate(due.getDate() + 30);
+        $("#id_borrow_date").val(today.toISOString().slice(0, 10));
+        $("#id_due_date").val(due.toISOString().slice(0, 10));
+        $("#id_status").val("1");
+        $("#borrowModalLabel").text("登记借阅");
+        $("#borrowModal").modal("show");
+    }
+
+    function openEdit() {
+        var $tr = $(this).closest("tr");
+        EDIT_ID = $tr.attr("uid");
+        clearErrors();
+        libAjax({
+            url: "/borrow/detail/" + EDIT_ID + "/", type: "get",
+            onSuccess: function (res) {
+                var d = res.data;
+                $("#id_book").val(d.book_id);
+                $("#id_borrow_date").val(d.borrow_date);
+                $("#id_due_date").val(d.due_date);
+                $("#id_status").val(d.status);
+                $("#id_remark").val(d.remark);
+                $("#borrowModalLabel").text("编辑借阅记录");
+                $("#borrowModal").modal("show");
+            }
+        });
+    }
+
+    function doSave() {
+        clearErrors();
+        var errors = libCheckAll("#borrowForm", BORROW_RULES);
+        if (errors) {
+            showFieldErrors("#borrowForm", errors);
+            return;
+        }
+        var url = EDIT_ID ? "/borrow/edit/" + EDIT_ID + "/" : "/borrow/add/";
+        libAjax({
+            url: url, data: $("#borrowForm").serialize(),
+            onSuccess: function () { $("#borrowModal").modal("hide"); location.reload(); },
+            onError: function (res) {
+                showFieldErrors("#borrowForm", res.errors);
+                if (res.error) alert(res.error);
+            }
+        });
+    }
+
+    function doDelete() {
+        libAjax({
+            url: "/borrow/delete/" + DELETE_ID + "/", type: "get",
+            onSuccess: function () { $("#deleteModal").modal("hide"); location.reload(); },
+            onError: function (res) { alert(res.error || "删除失败"); }
+        });
+    }
+</script>
+{% endblock %}

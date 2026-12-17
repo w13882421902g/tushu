@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.venv/
+venv/
+env/
+
+# Django
+db.sqlite3
+static_collect/
+media/
+*.log
+
+# 本地配置与下载残骸
+.env
+*.bak
+*.crdownload
+
+# 编辑器
+.idea/
+.vscode/
+*.swp
+.DS_Store

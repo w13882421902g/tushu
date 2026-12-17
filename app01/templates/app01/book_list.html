@@ -1,0 +1,543 @@
+{% extends 'app01/layout.html' %}
+
+{% block css %}
+<style>
+    /* 在架状态快捷筛选标签 */
+    .status-tabs { margin: 6px 0 14px; }
+    .status-tab {
+        display: inline-block;
+        padding: 5px 14px;
+        margin-right: 8px;
+        border: 1px solid #ddd;
+        border-left-width: 4px;
+        border-radius: 4px;
+        background: #f7f7f7;
+        color: #555;
+        font-size: 14px;
+        text-decoration: none;
+        transition: all .15s;
+    }
+    .status-tab:hover { background: #fff; border-color: #bbb; color: #333; text-decoration: none; }
+    .status-tab .st-count {
+        display: inline-block;
+        min-width: 22px;
+        padding: 0 6px;
+        margin-left: 6px;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        background: #fff;
+        color: #666;
+        font-size: 12px;
+        line-height: 18px;
+        text-align: center;
+    }
+    .status-tab.active { color: #fff; border-color: transparent; }
+    .status-tab.active .st-count { background: rgba(255,255,255,.3); border-color: rgba(255,255,255,.6); color: #fff; }
+    .status-tab.tab-all { border-left-color: #6c7a89; }
+    .status-tab.tab-all.active { background: #6c7a89; }
+    .status-tab.tab-shelf { border-left-color: #5cb85c; }
+    .status-tab.tab-shelf.active { background: #5cb85c; }
+    .status-tab.tab-out { border-left-color: #f0ad4e; }
+    .status-tab.tab-out.active { background: #f0ad4e; }
+    .status-tab.tab-lost { border-left-color: #d9534f; }
+    .status-tab.tab-lost.active { background: #d9534f; }
+
+    /* 状态徽章 */
+    .col-status { width: 92px; }
+    .st-badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 3px;
+        color: #fff;
+        font-size: 12px;
+        font-weight: normal;
+    }
+    .st-badge.st-shelf { background: #5cb85c; }
+    .st-badge.st-out { background: #f0ad4e; }
+    .st-badge.st-lost { background: #d9534f; }
+    .st-note { margin-top: 2px; color: #999; font-size: 12px; }
+
+    /* 图书分类标注标签 */
+    .cat-tabs { margin: 0 0 8px; }
+    .cat-tab {
+        display: inline-block;
+        margin: 0 8px 8px 0;
+        padding: 4px 12px;
+        border: 1px solid #d9e2ec;
+        border-radius: 14px;
+        background: #f5f9ff;
+        color: #337ab7;
+        font-size: 13px;
+        text-decoration: none;
+        transition: all .15s;
+    }
+    .cat-tab:hover { background: #e8f1fb; color: #23527c; text-decoration: none; }
+    .cat-tab .cat-count { margin-left: 6px; color: #7b9cc4; font-size: 12px; }
+    .cat-tab.active { background: #337ab7; border-color: #337ab7; color: #fff; }
+    .cat-tab.active .cat-count { color: #dbe8f6; }
+    .cat-tab.cat-none.active { background: #6c7a89; border-color: #6c7a89; }
+
+    /* 被标注的行 */
+    tr.row-marked td { background: #fff8e1 !important; }
+    .mark-tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 1px 6px;
+        border-radius: 3px;
+        background: #f0ad4e;
+        color: #fff;
+        font-size: 11px;
+        vertical-align: middle;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if is_admin %}
+<div class="panel panel-default">
+    <div class="panel-heading"><span class="h4">批量导入（Excel）</span></div>
+    <div class="panel-body">
+        <form id="importForm" enctype="multipart/form-data" class="form-inline">
+            {% csrf_token %}
+            <input type="file" name="exc" id="importFile" class="form-control" accept=".xlsx,.xlsm" style="display:inline-block;width:auto;">
+            <button type="submit" class="btn btn-info btn-sm">上传导入</button>
+            <span class="text-muted" style="margin-left:10px;">列：书名、作者、出版社、ISBN、定价、馆藏数量、分类名称、出版日期</span>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<div class="panel panel-default">
+    <div class="panel-heading">
+        <span class="h4">图书目录</span>
+        {% if can_manage %}
+        <button type="button" id="btnAdd" class="btn btn-success pull-right">新建图书</button>
+        {% endif %}
+    </div>
+    <div class="panel-body">
+        <form method="get" class="form-inline" style="margin-bottom:10px;">
+            <input type="text" class="form-control" name="keyword" value="{{ keyword }}" placeholder="书名 / 作者 / ISBN">
+            <select class="form-control" name="category">
+                <option value="">全部分类</option>
+                {% for c in category_list %}
+                <option value="{{ c.id }}" {% if category_id|stringformat:"s" == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+            <select class="form-control" name="status">
+                <option value="">全部状态</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if status|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <input type="number" step="0.01" min="0" class="form-control" name="price_min"
+                   value="{{ price_min }}" placeholder="最低价" style="width:110px;">
+            <span class="text-muted">~</span>
+            <input type="number" step="0.01" min="0" class="form-control" name="price_max"
+                   value="{{ price_max }}" placeholder="最高价" style="width:110px;">
+            <button type="submit" class="btn btn-default">搜索</button>
+            <a href="/book/list/" class="btn btn-link">重置</a>
+            <span class="text-muted">共 {{ total_count }} 本</span>
+        </form>
+
+        <div class="toolbar-row">
+            {% if can_manage %}
+            <button type="button" id="btnBatchDelete" class="btn btn-danger btn-sm batch-bar" disabled>批量删除选中</button>
+            <a class="btn btn-info btn-sm" href="/book/export/?keyword={{ keyword|urlencode }}&category={{ category_id }}&status={{ status }}&price_min={{ price_min }}&price_max={{ price_max }}">导出当前列表 Excel</a>
+            {% endif %}
+        </div>
+
+        <!-- 在架状态快捷筛选：点一下只看某一类 -->
+        <div class="status-tabs">
+            {% for tab in status_tabs %}
+            <a class="status-tab {% if tab.value == '' %}tab-all{% elif tab.value == '1' %}tab-shelf{% elif tab.value == '2' %}tab-out{% elif tab.value == '3' %}tab-lost{% endif %}{% if tab.active %} active{% endif %}"
+               href="/book/list/?keyword={{ keyword|urlencode }}&category={{ category_id|urlencode }}&status={{ tab.value }}&price_min={{ price_min|urlencode }}&price_max={{ price_max|urlencode }}&mark={{ marked_category_id }}">{{ tab.label }}<span class="st-count">{{ tab.count }}</span></a>
+            {% endfor %}
+        </div>
+
+        <!-- 图书分类标注：点分类名只在列表里把该分类的书标出来，列表内容不变 -->
+        <div class="cat-tabs">
+            {% for tab in category_tabs %}
+            <a class="cat-tab {% if tab.id == '' %}cat-none{% endif %}{% if tab.active %} active{% endif %}"
+               href="/book/list/?keyword={{ keyword|urlencode }}&status={{ status }}&price_min={{ price_min|urlencode }}&price_max={{ price_max|urlencode }}&mark={{ tab.id }}">{{ tab.name }}<span class="cat-count">{{ tab.count }}</span></a>
+            {% endfor %}
+        </div>
+
+        <table class="table table-bordered table-hover">
+            <thead>
+            <tr>
+                {% if can_manage %}<th style="width:36px;"><input type="checkbox" id="checkAll"></th>{% endif %}
+                <th>封面</th><th>书名</th><th>作者</th><th>出版社</th><th>ISBN</th><th>定价</th><th>馆藏</th><th>分类</th><th class="col-status">在架状态</th><th>操作</th></tr>
+            </thead>
+            <tbody id="bookTbody">
+            {% for book in book_list %}
+            <tr uid="{{ book.id }}" data-cat="{{ book.category_id }}" data-borrow="{% if book.has_borrow %}1{% else %}0{% endif %}"{% if marked_category_id and book.category_id|stringformat:"s" == marked_category_id %} class="row-marked"{% endif %}>
+                {% if can_manage %}<td><input type="checkbox" class="row-check" value="{{ book.id }}"></td>{% endif %}
+                <td>
+                    {% if book.cover %}
+                    <img class="cover-thumb" src="{{ book.cover.url }}" alt="封面">
+                    {% else %}
+                    <span class="text-muted">无封面</span>
+                    {% endif %}
+                </td>
+                <td class="col-title">{{ book.title }}</td>
+                <td class="col-author">{{ book.author }}</td>
+                <td>{{ book.publisher }}</td>
+                <td>{{ book.isbn }}</td>
+                <td>{{ book.price }}</td>
+                <td>{{ book.stock }}</td>
+                <td class="col-cat">{{ book.category.name }}{% if marked_category_id and book.category_id|stringformat:"s" == marked_category_id %}<span class="mark-tag">已标注</span>{% endif %}</td>
+                <td class="col-status">
+                    {% if book.status == 3 %}
+                    <span class="st-badge st-lost">遗失</span>
+                    <div class="st-note">停借</div>
+                    {% elif book.active_borrows > 0 %}
+                    <span class="st-badge st-out">借出</span>
+                    <div class="st-note">在借 {{ book.active_borrows }} 册 · 可借 {{ book.stock }} 册</div>
+                    {% elif book.stock <= 0 %}
+                    <span class="st-badge st-out">借出</span>
+                    <div class="st-note">无可借</div>
+                    {% else %}
+                    <span class="st-badge st-shelf">在架</span>
+                    <div class="st-note">可借 {{ book.stock }} 册</div>
+                    {% endif %}
+                </td>
+                <td class="col-op">
+                    {% if book.status == 3 %}
+                    <button type="button" class="btn btn-default btn-sm" disabled title="图书已遗失，停借">停借</button>
+                    {% elif book.id in my_borrowed_ids %}
+                    <button type="button" class="btn btn-default btn-sm" disabled title="您已借阅该书且尚未归还">已在借</button>
+                    {% elif book.stock <= 0 %}
+                    <button type="button" class="btn btn-default btn-sm" disabled title="馆藏已全部借出">无库存</button>
+                    {% else %}
+                    <button type="button" class="btn btn-success btn-sm btn-borrow" data-title="{{ book.title }}">借阅</button>
+                    {% endif %}
+                    {% if can_manage %}
+                    <button type="button" class="btn btn-primary btn-sm btn-edit">编辑</button>
+                    <button type="button" class="btn btn-danger btn-sm btn-delete">删除</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="{% if can_manage %}11{% else %}10{% endif %}" class="text-center text-muted">
+                {% if status_label %}当前筛选下暂无「{{ status_label }}」状态的图书{% else %}暂无图书{% endif %}
+            </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <nav class="pager-wrap">
+            <ul class="pagination">
+                {{ page_string }}
+            </ul>
+        </nav>
+    </div>
+</div>
+
+<!-- 新建 / 编辑 共用弹窗（含封面上传） -->
+<div class="modal fade" id="bookModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title" id="bookModalLabel">新建图书</h4>
+            </div>
+            <div class="modal-body">
+                <form id="bookForm" novalidate enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" id="bookId" value="">
+                    <div class="row">
+                        <div class="col-sm-8">
+                            <div class="form-group">
+                                <label>书名</label>
+                                <input type="text" class="form-control" name="title" id="id_title">
+                                <span class="text-danger error-msg" data-field="title"></span>
+                            </div>
+                            <div class="row">
+                                <div class="col-sm-6">
+                                    <div class="form-group">
+                                        <label>作者</label>
+                                        <input type="text" class="form-control" name="author" id="id_author">
+                                        <span class="text-danger error-msg" data-field="author"></span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="form-group">
+                                        <label>出版社</label>
+                                        <input type="text" class="form-control" name="publisher" id="id_publisher">
+                                        <span class="text-danger error-msg" data-field="publisher"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-sm-6">
+                                    <div class="form-group">
+                                        <label>ISBN</label>
+                                        <input type="text" class="form-control" name="isbn" id="id_isbn">
+                                        <span class="text-danger error-msg" data-field="isbn"></span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="form-group">
+                                        <label>分类</label>
+                                        <select class="form-control" name="category" id="id_category">
+                                            {% for c in category_list %}
+                                            <option value="{{ c.id }}">{{ c.name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <span class="text-danger error-msg" data-field="category"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-sm-4">
+                                    <div class="form-group">
+                                        <label>定价</label>
+                                        <input type="number" step="0.01" class="form-control" name="price" id="id_price">
+                                        <span class="text-danger error-msg" data-field="price"></span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <div class="form-group">
+                                        <label>馆藏数量</label>
+                                        <input type="number" class="form-control" name="stock" id="id_stock">
+                                        <span class="text-danger error-msg" data-field="stock"></span>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <div class="form-group">
+                                        <label>出版日期</label>
+                                        <input type="date" class="form-control" name="publish_date" id="id_publish_date">
+                                        <span class="text-danger error-msg" data-field="publish_date"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>在架状态</label>
+                                <select class="form-control" name="status" id="id_status">
+                                    <option value="1">在架</option>
+                                    <option value="2">借出</option>
+                                    <option value="3">遗失</option>
+                                </select>
+                                <span class="text-danger error-msg" data-field="status"></span>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>封面图片</label>
+                                <input type="file" class="form-control" name="cover" id="id_cover" accept="image/*">
+                                <span class="text-danger error-msg" data-field="cover"></span>
+                                <img id="coverPreview" class="cover-preview" style="display:none;">
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取 消</button>
+                <button id="btnSave" type="button" class="btn btn-success">保 存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="alert alert-danger" style="margin:0;">
+            <h4>该书不能删除</h4>
+            <p style="margin:10px 0;">这本书已有借阅记录（含已归还），需先保留台账，不能删除。</p>
+            <p style="text-align:right;">
+                <button type="button" class="btn btn-default" data-dismiss="modal">知道了</button>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    var EDIT_ID, DELETE_ID;
+
+    // 实时校验规则（扩展功能 8）
+    var BOOK_RULES = {
+        title: {required: true, minLen: 2, maxLen: 64, label: "书名"},
+        author: {required: true, maxLen: 32, label: "作者"},
+        publisher: {maxLen: 64, label: "出版社"},
+        isbn: {required: true, pattern: /^[0-9\-]{10,20}$/, label: "ISBN", patternMsg: "ISBN 需 10~20 位数字或连字符"},
+        price: {required: true, isNumber: true, min: 0, label: "定价"},
+        stock: {required: true, isNumber: true, min: 0, label: "馆藏数量"},
+        category: {required: true, label: "分类"}
+    };
+
+    $(function () {
+        libRealtime("#bookForm", BOOK_RULES);
+        $("#btnAdd").click(openAdd);
+        $("#btnSave").click(doSave);
+        $("#bookTbody").on("click", ".btn-edit", openEdit);
+        $("#bookTbody").on("click", ".btn-delete", function () {
+            var $tr = $(this).closest("tr");
+            DELETE_ID = $tr.attr("uid");
+            // 有借阅记录的书删除会被后端拒绝，先提示；没借过的书直接删，不再弹同一个框
+            if ($tr.attr("data-borrow") === "1") {
+                $("#deleteModal").modal("show");
+            } else {
+                doDelete();
+            }
+        });
+
+        // ===== 读者自助借阅：借阅人由后端绑定当前登录人 =====
+        $("#bookTbody").on("click", ".btn-borrow", function () {
+            var $tr = $(this).closest("tr");
+            var title = $(this).data("title") || $tr.find(".col-title").text();
+            if (!confirm("确定借阅《" + title + "》？借期 30 天，可在「借阅记录」里查看并归还。")) return;
+            var $btn = $(this).prop("disabled", true).text("处理中");
+            libAjax({
+                url: "/book/borrow/" + $tr.attr("uid") + "/",
+                type: "post",
+                onSuccess: function (res) {
+                    alert(res.message || "借阅成功");
+                    location.reload();
+                },
+                onError: function (res) {
+                    alert(res.error || "借阅失败");
+                    $btn.prop("disabled", false).text("借阅");
+                }
+            });
+        });
+
+        // ===== 批量删除（扩展功能 4） =====
+        $("#checkAll").on("change", function () {
+            $(".row-check").prop("checked", this.checked);
+            refreshBatchBtn();
+        });
+        $("#bookTbody").on("change", ".row-check", function () {
+            $("#checkAll").prop("checked", $(".row-check").length === $(".row-check:checked").length);
+            refreshBatchBtn();
+        });
+        $("#btnBatchDelete").on("click", doBatchDelete);
+
+        // 封面本地预览（FileReader）
+        $("#id_cover").on("change", function () {
+            var file = this.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                $("#coverPreview").attr("src", e.target.result).show();
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Excel 批量导入
+        $("#importForm").on("submit", function (e) {
+            e.preventDefault();
+            var file = $("#importFile")[0].files[0];
+            if (!file) { alert("请先选择 Excel 文件"); return; }
+            var fd = new FormData();
+            fd.append("exc", file);
+            fd.append("csrfmiddlewaretoken", getCookie("csrftoken"));
+            $.ajax({
+                url: "/book/multi/", type: "post", data: fd,
+                processData: false, contentType: false, dataType: "JSON",
+                success: function (res) {
+                    if (res.status) { alert(res.message); location.reload(); }
+                    else { alert(res.error); }
+                }
+            });
+        });
+    });
+
+    function clearErrors() {
+        $("#bookForm .error-msg").text("");
+        $("#bookForm .input-error").removeClass("input-error");
+    }
+
+    function openAdd() {
+        EDIT_ID = undefined;
+        $("#bookForm")[0].reset();
+        $("#coverPreview").hide();
+        clearErrors();
+        $("#bookModalLabel").text("新建图书");
+        $("#bookModal").modal("show");
+    }
+
+    function openEdit() {
+        var $tr = $(this).closest("tr");
+        EDIT_ID = $tr.attr("uid");
+        clearErrors();
+        libAjax({
+            url: "/book/detail/" + EDIT_ID + "/", type: "get",
+            onSuccess: function (res) {
+                var d = res.data;
+                $("#id_title").val(d.title);
+                $("#id_author").val(d.author);
+                $("#id_publisher").val(d.publisher);
+                $("#id_isbn").val(d.isbn);
+                $("#id_price").val(d.price);
+                $("#id_stock").val(d.stock);
+                $("#id_publish_date").val(d.publish_date);
+                $("#id_status").val(d.status);
+                $("#id_category").val(d.category_id);
+                if (d.cover) { $("#coverPreview").attr("src", d.cover).show(); }
+                else { $("#coverPreview").hide(); }
+                $("#bookModalLabel").text("编辑图书");
+                $("#bookModal").modal("show");
+            }
+        });
+    }
+
+    function doSave() {
+        clearErrors();
+        // 提交前实时校验兜底：有错误直接在输入框下方提示，不发请求
+        var errors = libCheckAll("#bookForm", BOOK_RULES);
+        if (errors) {
+            showFieldErrors("#bookForm", errors);
+            return;
+        }
+        var url = EDIT_ID ? "/book/edit/" + EDIT_ID + "/" : "/book/add/";
+        var fd = new FormData($("#bookForm")[0]);
+        $.ajax({
+            url: url, type: "post", data: fd,
+            processData: false, contentType: false, dataType: "JSON",
+            headers: {'X-CSRFToken': getCookie("csrftoken")},
+            success: function (res) {
+                if (res.status) {
+                    $("#bookModal").modal("hide");
+                    location.reload();
+                } else {
+                    showFieldErrors("#bookForm", res.errors);
+                    if (res.error) alert(res.error);
+                }
+            }
+        });
+    }
+
+    function doDelete() {
+        libAjax({
+            url: "/book/delete/" + DELETE_ID + "/", type: "get",
+            onSuccess: function () { $("#deleteModal").modal("hide"); location.reload(); },
+            onError: function (res) { alert(res.error || "删除失败"); }
+        });
+    }
+
+    // ===== 批量删除 =====
+    function refreshBatchBtn() {
+        var count = $(".row-check:checked").length;
+        $("#btnBatchDelete").prop("disabled", count === 0)
+            .text(count ? ("批量删除选中（" + count + "）") : "批量删除选中");
+    }
+
+    function doBatchDelete() {
+        var ids = $(".row-check:checked").map(function () { return this.value; }).get();
+        if (!ids.length) return;
+        if (!confirm("确定删除选中的 " + ids.length + " 本图书？存在借阅记录的图书会自动跳过。")) return;
+        libAjax({
+            url: "/book/batch/delete/", type: "post", data: {ids: ids.join(",")},
+            onSuccess: function (res) {
+                alert(res.message);
+                location.reload();
+            },
+            onError: function (res) { alert(res.error || "批量删除失败"); }
+        });
+    }
+</script>
+{% endblock %}

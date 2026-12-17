@@ -1,0 +1,331 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>六七滚木图书馆 · 登录</title>
+    <style>
+        :root{
+            --ink:#FFFFFF; --panel:#FFFFFF; --line:rgba(16,24,40,.12);
+            --text:#243040; --muted:#7A8797;
+            --gold:#E4B85C; --gold-2:#F4D289; --gold-deep:#C79A3C;
+        }
+        *{box-sizing:border-box;margin:0;padding:0}
+        html,body{height:100%}
+        body{
+            background:var(--ink); color:var(--text);
+            font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+            -webkit-font-smoothing:antialiased; overflow:hidden;
+        }
+        .stage{display:grid;grid-template-columns:1.18fr .82fr;height:100vh}
+
+        /* 左栏：整幅照片 */
+        .hero{position:relative;overflow:hidden;background:#05070A}
+        .hero-img{
+            position:absolute;inset:0;width:100%;height:100%;
+            object-fit:cover;object-position:50% 42%;
+            filter:saturate(.95) contrast(.95) brightness(1.12);
+            transform:scale(1.02);
+            animation:slowZoom 26s ease-in-out infinite alternate;
+        }
+        @keyframes slowZoom{from{transform:scale(1.02)}to{transform:scale(1.09)}}
+        .hero-scrim{
+            position:absolute;inset:0;
+            background:
+                linear-gradient(90deg,rgba(255,255,255,.90) 0%,rgba(255,255,255,.72) 42%,rgba(255,255,255,.52) 66%,rgba(255,255,255,.94) 100%),
+                linear-gradient(180deg,rgba(255,255,255,.90) 0%,rgba(255,255,255,.55) 36%,rgba(255,255,255,.84) 100%);
+        }
+        .hero-grain{
+            position:absolute;inset:0;opacity:.16;pointer-events:none;
+            background-image:radial-gradient(rgba(255,255,255,.5) .5px,transparent .6px);
+            background-size:3px 3px;mix-blend-mode:overlay;
+        }
+        .hero-top{position:absolute;top:40px;left:52px;display:flex;align-items:center;gap:13px;animation:rise .8s .1s both ease-out}
+        .logo{
+            width:40px;height:40px;border-radius:11px;display:grid;place-items:center;
+            background:linear-gradient(150deg,rgba(228,184,92,.28),rgba(228,184,92,.05));
+            border:1px solid rgba(228,184,92,.42);
+            box-shadow:0 8px 22px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14);
+        }
+        .logo svg{width:20px;height:20px;fill:var(--gold-2)}
+        .logo-txt b{display:block;font-size:15px;letter-spacing:.06em;font-weight:600;color:#1f2937}
+        .logo-txt span{display:block;font-size:10.5px;letter-spacing:.22em;color:#7a8797;margin-top:2px}
+
+        .hero-copy{position:absolute;left:52px;right:52px;bottom:88px;max-width:462px}
+        .eyebrow{
+            display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.34em;
+            color:var(--gold);margin-bottom:22px;animation:rise .8s .18s both ease-out;
+        }
+        .eyebrow i{display:block;width:34px;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+        .hero-copy h1{
+            font-family:"Songti SC","Noto Serif SC","SimSun",serif;
+            font-size:40px;line-height:1.26;font-weight:600;letter-spacing:.03em;color:#1b2430;
+            text-shadow:none;
+            animation:rise .8s .26s both ease-out;
+        }
+        .hero-copy h1 em{
+            font-style:normal;
+            background:linear-gradient(120deg,#E7C073,var(--gold-deep) 45%,#9A7220);
+            -webkit-background-clip:text;background-clip:text;color:transparent;
+        }
+        .hero-copy p{
+            margin-top:20px;font-size:13.5px;line-height:1.95;color:#5b6672;
+            max-width:420px;animation:rise .8s .34s both ease-out;
+        }
+        .hero-meta{
+            position:absolute;left:52px;bottom:34px;display:flex;gap:26px;
+            font-size:11px;letter-spacing:.12em;color:#8a9099;
+        }
+        .hero-meta span{display:flex;align-items:center;gap:7px}
+        .hero-meta b{width:4px;height:4px;border-radius:50%;background:var(--gold);display:block}
+
+        /* 右栏：登录表单 */
+        .panel{
+            position:relative;background:var(--panel);
+            border-left:1px solid var(--line);
+            display:flex;align-items:center;justify-content:center;
+            padding:44px 56px;overflow-y:auto;
+        }
+        .panel::before{
+            content:"";position:absolute;inset:0;pointer-events:none;
+            background:radial-gradient(120% 80% at 100% 0%,rgba(228,184,92,.07),transparent 62%),
+                       radial-gradient(90% 60% at 0% 100%,rgba(120,170,255,.05),transparent 60%);
+        }
+        .panel-inner{position:relative;width:100%;max-width:352px;animation:rise .9s .3s both ease-out}
+
+        .panel-head{margin-bottom:32px}
+        .panel-head h2{font-size:26px;font-weight:600;letter-spacing:.02em}
+        .panel-head p{margin-top:10px;font-size:13px;color:var(--muted)}
+
+        .field{margin-bottom:18px;display:block}
+        .field-label{
+            display:flex;justify-content:space-between;align-items:center;
+            font-size:11.5px;letter-spacing:.14em;color:#8a9099;margin-bottom:9px;
+        }
+        .input-wrap{
+            position:relative;display:flex;align-items:center;height:52px;border-radius:13px;
+            background:#f7f8fa;border:1px solid var(--line);
+            transition:border-color .25s,box-shadow .25s,background .25s;
+        }
+        .input-wrap:focus-within{
+            border-color:rgba(228,184,92,.62);background:rgba(228,184,92,.06);
+            box-shadow:0 0 0 4px rgba(228,184,92,.14),0 8px 20px rgba(16,24,40,.08);
+        }
+        .input-wrap svg.ico{
+            width:17px;height:17px;margin-left:16px;flex:0 0 17px;
+            fill:none;stroke:#97a1ab;stroke-width:1.7;transition:stroke .25s;
+        }
+        .input-wrap:focus-within svg.ico{stroke:var(--gold)}
+        .input-wrap input{
+            flex:1;height:100%;min-width:0;background:none;border:0;outline:none;
+            padding:0 14px;color:var(--text);font-size:14px;letter-spacing:.02em;font-family:inherit;
+        }
+        .input-wrap input::placeholder{color:#a8aeb6;letter-spacing:.04em}
+        /* 浏览器自动填充的黄色底改成深色 */
+        .input-wrap input:-webkit-autofill{
+            -webkit-text-fill-color:var(--text);
+            -webkit-box-shadow:0 0 0 1000px #ffffff inset;
+            transition:background-color 9999s ease-out;
+        }
+        .eye{
+            width:44px;height:100%;display:grid;place-items:center;background:none;border:0;
+            cursor:pointer;border-radius:0 12px 12px 0;
+        }
+        .eye svg{width:17px;height:17px;fill:none;stroke:#97a1ab;stroke-width:1.7}
+        .eye:hover svg{stroke:var(--gold)}
+
+        /* 验证码行 */
+        .code-row{display:flex;gap:10px}
+        .code-row .input-wrap{flex:1;min-width:0}
+        .code-box{
+            width:132px;height:52px;border-radius:13px;overflow:hidden;flex:0 0 132px;
+            background:#f7f8fa;border:1px solid var(--line);
+            display:grid;place-items:center;cursor:pointer;transition:.22s;
+        }
+        .code-box:hover{border-color:rgba(228,184,92,.5);box-shadow:0 0 0 4px rgba(228,184,92,.10)}
+        .code-box img{
+            width:100%;height:100%;object-fit:contain;display:block;
+            /* 验证码图为白底彩字，浅色界面直接显示即可 */
+        }
+        .code-hint{
+            display:flex;align-items:center;gap:6px;margin-top:8px;
+            font-size:11px;color:#8a9099;letter-spacing:.04em;
+        }
+        .code-hint button{
+            background:none;border:0;padding:0;cursor:pointer;
+            color:rgba(228,184,92,.85);font-size:11px;font-family:inherit;
+            border-bottom:1px solid rgba(228,184,92,.35);
+        }
+        .code-hint button:hover{color:var(--gold-2)}
+
+        .err{
+            min-height:20px;margin:2px 0 10px;font-size:12.5px;color:#d9534f;
+            display:flex;align-items:center;gap:7px;
+        }
+        .err::before{
+            content:"!";width:15px;height:15px;border-radius:50%;flex:0 0 15px;
+            display:grid;place-items:center;font-size:10px;font-weight:700;
+            background:rgba(217,83,79,.12);border:1px solid rgba(217,83,79,.40);
+        }
+        .err.placeholder{visibility:hidden}
+
+        .submit{
+            width:100%;height:52px;border:0;border-radius:13px;cursor:pointer;
+            display:flex;align-items:center;justify-content:center;gap:9px;
+            background:linear-gradient(135deg,var(--gold-2),var(--gold) 55%,var(--gold-deep));
+            color:#1A1405;font-size:14.5px;font-weight:600;letter-spacing:.22em;font-family:inherit;
+            box-shadow:0 14px 30px rgba(228,184,92,.22),inset 0 1px 0 rgba(255,255,255,.5);
+            transition:transform .18s,box-shadow .25s,filter .2s;
+        }
+        .submit:hover{transform:translateY(-1px);filter:brightness(1.04);box-shadow:0 18px 36px rgba(228,184,92,.3),inset 0 1px 0 rgba(255,255,255,.55)}
+        .submit:active{transform:translateY(1px)}
+        .submit svg{width:16px;height:16px;fill:none;stroke:#1A1405;stroke-width:2;transition:transform .25s}
+        .submit:hover svg{transform:translateX(4px)}
+
+        .foot{margin-top:26px;font-size:11px;letter-spacing:.08em;color:#9aa2ac;line-height:1.8}
+
+        @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+        @media (max-width:960px){
+            body{overflow:auto}
+            .stage{grid-template-columns:1fr;height:auto;min-height:100vh}
+            .hero{height:44vh;min-height:320px}
+            .hero-copy{left:28px;right:28px;bottom:56px}
+            .hero-copy h1{font-size:30px}
+            .hero-copy p{display:none}
+            .hero-top{top:24px;left:28px}
+            .hero-meta{left:28px;bottom:22px;font-size:10px}
+            .panel{padding:36px 24px 44px;border-left:0;border-top:1px solid var(--line)}
+        }
+    </style>
+</head>
+<body>
+<div class="stage">
+
+    <aside class="hero">
+        <img class="hero-img" alt="" src="{% static 'img/login-hero.jpg' %}">
+        <div class="hero-scrim"></div>
+        <div class="hero-grain"></div>
+
+        <div class="hero-top">
+            <div class="logo">
+                <svg viewBox="0 0 24 24"><path d="M4 4.5h6.2a2.8 2.8 0 0 1 2.8 2.8v13a2.1 2.1 0 0 0-2.1-2.1H4zM20 4.5h-6.2A2.8 2.8 0 0 0 11 7.3v13a2.1 2.1 0 0 1 2.1-2.1H20z" opacity=".9"/></svg>
+            </div>
+            <div class="logo-txt">
+                <b>六七滚木图书馆</b>
+                <span>LIBRARY SYSTEM</span>
+            </div>
+        </div>
+
+        <div class="hero-copy">
+            <div class="eyebrow"><i></i>馆藏 · 借阅 · 台账</div>
+            <h1>每一本书的去向，<br>都<em>清清楚楚</em>。</h1>
+            <p>在架、借出、遗失三态实时联动，借还一次落账一次；分类标注、借阅流水与操作日志都留在同一套系统里。</p>
+        </div>
+
+        <div class="hero-meta">
+            <span><b></b>DJANGO 4.2</span>
+            <span><b></b>MYSQL 9.3</span>
+            <span><b></b>2026</span>
+        </div>
+    </aside>
+
+    <main class="panel">
+        <div class="panel-inner">
+            <div class="panel-head">
+                <h2>欢迎回来</h2>
+                <p>登录后继续管理馆藏与借阅记录</p>
+            </div>
+
+            <form method="post" autocomplete="on">
+                {% csrf_token %}
+
+                <label class="field">
+                    <span class="field-label">账号</span>
+                    <div class="input-wrap">
+                        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.6 20c.6-3.9 3.7-5.6 7.4-5.6s6.8 1.7 7.4 5.6"/></svg>
+                        <input id="user" type="text" name="username" value="{{ request.POST.username }}" placeholder="请输入用户名" autocomplete="username" required>
+                    </div>
+                </label>
+
+                <label class="field">
+                    <span class="field-label">密码</span>
+                    <div class="input-wrap">
+                        <svg class="ico" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.4"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg>
+                        <input id="pwd" type="password" name="password" placeholder="请输入登录密码" autocomplete="current-password" required>
+                        <button class="eye" type="button" id="eyeBtn" aria-label="显示密码">
+                            <svg id="eyeIcon" viewBox="0 0 24 24"><path d="M2.5 12S6 6.6 12 6.6 21.5 12 21.5 12 18 17.4 12 17.4 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.9"/></svg>
+                        </button>
+                    </div>
+                </label>
+
+                <label class="field">
+                    <span class="field-label">验证码</span>
+                    <div class="code-row">
+                        <div class="input-wrap">
+                            <svg class="ico" viewBox="0 0 24 24"><path d="M4 7.5h4.2l1.3-2h5l1.3 2H20v11.5H4z"/><circle cx="12" cy="12.8" r="3.2"/></svg>
+                            <input id="code" type="text" name="img_code" placeholder="请输入图中字母" autocomplete="off" maxlength="1" required>
+                        </div>
+                        <div class="code-box" id="codeBox" title="看不清？点击换一张">
+                            <img id="imgCode" src="/image/code/" alt="验证码">
+                        </div>
+                    </div>
+                    <div class="code-hint">
+                        <span>验证码为 1 个字母，输对即可通过</span>
+                        <button type="button" id="renewCode">换一张</button>
+                    </div>
+                </label>
+
+                {% if error %}
+                <div class="err" role="alert">{{ error }}</div>
+                {% else %}
+                <div class="err placeholder" aria-hidden="true">占位</div>
+                {% endif %}
+
+                <button class="submit" type="submit">
+                    <span>登 录</span>
+                    <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
+                </button>
+            </form>
+
+            <div class="foot">© 2026 六七滚木图书馆 · 馆藏借阅平台</div>
+        </div>
+    </main>
+</div>
+
+<script>
+(function(){
+    var pwd = document.getElementById('pwd'),
+        eye = document.getElementById('eyeBtn'),
+        eyeIcon = document.getElementById('eyeIcon'),
+        imgCode = document.getElementById('imgCode'),
+        codeBox = document.getElementById('codeBox'),
+        renew = document.getElementById('renewCode');
+
+    var ICON_OPEN  = '<path d="M2.5 12S6 6.6 12 6.6 21.5 12 21.5 12 18 17.4 12 17.4 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.9"/>',
+        ICON_CLOSE = '<path d="M3 3l18 18"/><path d="M9.8 6.9A9.6 9.6 0 0 1 12 6.6c6 0 9.5 5.4 9.5 5.4a17 17 0 0 1-3.2 3.6"/><path d="M6.2 8.2A17 17 0 0 0 2.5 12S6 17.4 12 17.4c1 0 1.9-.2 2.7-.5"/><path d="M9.4 9.5a2.9 2.9 0 0 0 4 4"/>';
+
+    eye.addEventListener('click', function(){
+        var on = pwd.type === 'password';
+        pwd.type = on ? 'text' : 'password';
+        eyeIcon.innerHTML = on ? ICON_CLOSE : ICON_OPEN;
+        eye.setAttribute('aria-label', on ? '隐藏密码' : '显示密码');
+        pwd.focus();
+    });
+
+    function refreshCode(){
+        imgCode.src = '/image/code/?t=' + Date.now();
+        var box = document.getElementById('code');
+        if (box) box.value = '';
+    }
+    codeBox.addEventListener('click', refreshCode);
+    renew.addEventListener('click', refreshCode);
+
+    document.getElementById('user').addEventListener('keydown', function(e){
+        if (e.key === 'Enter') { e.preventDefault(); pwd.focus(); }
+    });
+})();
+</script>
+</body>
+</html>

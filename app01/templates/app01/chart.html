@@ -1,0 +1,167 @@
+{% extends 'app01/layout.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row">
+    <div class="col-sm-7">
+        <div class="chart-box">
+            <div class="chart-title">各分类图书数量（柱状图）</div>
+            <div id="categoryBar" class="chart-canvas"></div>
+        </div>
+    </div>
+    <div class="col-sm-5">
+        <div class="chart-box">
+            <div class="chart-title">借阅状态构成（饼图）</div>
+            <div id="statusPie" class="chart-canvas"></div>
+        </div>
+    </div>
+</div>
+
+<div class="chart-box">
+    <div class="chart-title">借阅 / 归还趋势（折线图）</div>
+    <div class="chart-toolbar form-inline">
+        <select class="form-control" id="startMonth">
+            {% for m in month_options %}
+            <option value="{{ m }}">{{ m }}</option>
+            {% endfor %}
+        </select>
+        <span class="text-muted">至</span>
+        <select class="form-control" id="endMonth">
+            {% for m in month_options %}
+            <option value="{{ m }}" {% if forloop.last %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+        </select>
+        <button type="button" class="btn btn-success btn-sm" id="btnTrend">查询</button>
+        <span class="text-muted" id="trendSummary" style="margin-left:12px;"></span>
+    </div>
+    <div id="trendLine" class="chart-canvas-tall"></div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script src="{% static 'js/echarts.min.js' %}"></script>
+<script>
+    // 柱状图：各分类图书数量；点击跳转该分类图书列表
+    var barChart = echarts.init(document.getElementById("categoryBar"));
+    $.getJSON("/chart/category/book/", function (res) {
+        var rows = res.data || [];
+        barChart.setOption({
+            textStyle: { color: "#4a5058" },
+            color: ["#4a9d5a", "#5B8FD6", "#d9534f", "#4a9d5a"],
+            tooltip: {
+                trigger: "axis",
+                backgroundColor: "#ffffff",
+                borderColor: "#e6e8eb",
+                textStyle: { color: "#303540" }
+            },
+            grid: { left: 50, right: 20, top: 30, bottom: 40 },
+            xAxis: {
+                type: "category", data: rows.map(function (r) { return r.name; }),
+                axisLabel: { color: "#8a9099" },
+                axisLine: { lineStyle: { color: "rgba(0,0,0,.16)" } }
+            },
+            yAxis: {
+                type: "value", minInterval: 1,
+                axisLabel: { color: "#8a9099" },
+                splitLine: { lineStyle: { color: "rgba(0,0,0,.06)" } }
+            },
+            series: [{
+                name: "图书数量", type: "bar",
+                data: rows.map(function (r) { return r.value; }),
+                itemStyle: { color: "#4a9d5a", borderRadius: [4, 4, 0, 0] },
+                barWidth: "50%"
+            }]
+        });
+        barChart.on("click", function (p) {
+            var row = rows[p.dataIndex];
+            if (row && row.id) location.href = "/book/list/?category=" + row.id;
+        });
+    });
+
+    // 饼图：借阅状态构成；点击跳转该状态借阅记录
+    var pieChart = echarts.init(document.getElementById("statusPie"));
+    $.getJSON("/chart/borrow/status/", function (res) {
+        var rows = res.data || [];
+        pieChart.setOption({
+            textStyle: { color: "#4a5058" },
+            color: ["#e8a33d", "#4a9d5a", "#d9534f"],
+            tooltip: {
+                trigger: "item", formatter: "{b}: {c} 条 ({d}%)",
+                backgroundColor: "#ffffff",
+                borderColor: "#e6e8eb",
+                textStyle: { color: "#303540" }
+            },
+            legend: { bottom: 0, textStyle: { color: "#8a9099" } },
+            series: [{
+                name: "借阅状态", type: "pie", radius: ["40%", "65%"],
+                data: rows.map(function (r) {
+                    var c = r.code === 1 ? "#e8a33d" : (r.code === 2 ? "#4a9d5a" : "#d9534f");
+                    return { name: r.name, value: r.value, code: r.code, itemStyle: { color: c } };
+                }),
+                itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
+                label: { color: "#4a5058" }
+            }]
+        });
+        pieChart.on("click", function (p) {
+            if (p.data && p.data.code !== undefined) location.href = "/borrow/list/?status=" + p.data.code;
+        });
+    });
+
+    // 折线图：借阅/归还趋势，支持月份区间筛选；点击某月跳转该月借阅记录
+    var trendChart = echarts.init(document.getElementById("trendLine"));
+    var trendMonths = [];
+
+    function loadTrend() {
+        $.getJSON("/chart/borrow/trend/", {start: $("#startMonth").val(), end: $("#endMonth").val()}, function (res) {
+            var d = res.data || {months: [], borrow: [], returned: []};
+            trendMonths = d.months || [];
+            trendChart.setOption({
+                textStyle: { color: "#4a5058" },
+                tooltip: {
+                    trigger: "axis",
+                    backgroundColor: "#ffffff",
+                    borderColor: "#e6e8eb",
+                    textStyle: { color: "#303540" }
+                },
+                legend: { data: ["借阅数", "归还数"], top: 0, textStyle: { color: "#8a9099" } },
+                grid: { left: 50, right: 30, top: 40, bottom: 40 },
+                xAxis: {
+                    type: "category", data: trendMonths, boundaryGap: false,
+                    axisLabel: { color: "#8a9099" },
+                    axisLine: { lineStyle: { color: "rgba(0,0,0,.16)" } }
+                },
+                yAxis: {
+                    type: "value", minInterval: 1,
+                    axisLabel: { color: "#8a9099" },
+                    splitLine: { lineStyle: { color: "rgba(0,0,0,.06)" } }
+                },
+                series: [
+                    {
+                        name: "借阅数", type: "line", smooth: true, data: d.borrow,
+                        itemStyle: { color: "#4a9d5a" }, lineStyle: { width: 2 },
+                        areaStyle: { color: "rgba(74,157,90,.14)" }
+                    },
+                    {
+                        name: "归还数", type: "line", smooth: true, data: d.returned,
+                        itemStyle: { color: "#5B8FD6" }, lineStyle: { width: 2 }
+                    }
+                ]
+            });
+            $("#trendSummary").text("区间合计：借阅 " + (d.total_borrow || 0) + " 条，归还 " + (d.total_return || 0) + " 条");
+        });
+    }
+
+    trendChart.on("click", function (p) {
+        var month = trendMonths[p.dataIndex];
+        if (!month) return;
+        var year = parseInt(month.slice(0, 4), 10), mon = parseInt(month.slice(5, 7), 10);
+        var lastDay = new Date(year, mon, 0).getDate();
+        location.href = "/borrow/list/?date_from=" + month + "-01&date_to=" + month + "-" + (lastDay < 10 ? "0" + lastDay : lastDay);
+    });
+
+    $("#btnTrend").on("click", loadTrend);
+    loadTrend();
+
+    $(window).resize(function () { barChart.resize(); pieChart.resize(); trendChart.resize(); });
+</script>
+{% endblock %}

@@ -1,0 +1,232 @@
+/* ===== 浅色（白色背景）主题 =====
+   加载顺序：bootstrap → layout.css → 各页 {% block css %} → 本文件
+   作用：把全站背景统一为白色，面板/表格/表单用中性浅灰描边，
+        整体风格干净、投影清晰，答辩投屏不刺眼。
+   如需恢复深色主题，把 layout.html 里的本文件换成 theme-dark.css 即可。 */
+
+:root {
+    --white: #ffffff;
+    --page-bg: #ffffff;
+    --soft-bg: #fafbfc;
+    --line: #e6e8eb;
+    --line-strong: #d9dde2;
+    --text: #303540;
+    --text-muted: #8a9099;
+    --accent: #2e7d32;
+    --accent-soft: #f1f8ef;
+}
+
+html, body {
+    background: var(--page-bg);
+    color: var(--text);
+}
+
+body {
+    padding-bottom: 40px;
+}
+
+a { color: #2f7ed8; }
+a:hover, a:focus { color: #1c5fa8; text-decoration: none; }
+
+.text-muted { color: var(--text-muted) !important; }
+hr { border-top-color: var(--line); }
+
+/* ===== 顶部导航：白底 + 绿色品牌色 ===== */
+.library-navbar {
+    background-color: var(--white);
+    border-color: var(--line);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 1px 4px rgba(16, 24, 40, .05);
+}
+.library-navbar .navbar-brand { color: var(--accent); }
+.library-navbar .navbar-nav > li > a { color: #495057; }
+.library-navbar .navbar-nav > li > a:hover,
+.library-navbar .navbar-nav > li.open > a {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+}
+.library-navbar .navbar-nav > li.active > a {
+    background-color: var(--accent-soft) !important;
+    color: var(--accent) !important;
+}
+.library-navbar .navbar-right > li > a { color: #495057; }
+.library-navbar .label-admin { background-color: #ffb300; color: #3d2c00; }
+.library-navbar .label-reader { background-color: #7ec98a; color: #123c17; }
+
+.dropdown-menu {
+    background: var(--white);
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 26px rgba(16, 24, 40, .12);
+}
+.dropdown-menu > li > a { color: #3c424b; }
+.dropdown-menu > li > a:hover,
+.dropdown-menu > li > a:focus { background: var(--accent-soft); color: var(--accent); }
+.dropdown-menu .divider { background-color: var(--line); }
+
+/* ===== 面板 ===== */
+.panel {
+    background: var(--white);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .05);
+    border-radius: 6px;
+}
+.panel-heading {
+    background-color: var(--soft-bg);
+    border-bottom: 1px solid var(--line);
+    border-radius: 6px 6px 0 0;
+}
+.panel-heading .h4 { color: var(--accent); }
+.panel-body { background: transparent; color: var(--text); }
+.panel-footer { background: var(--soft-bg); border-top: 1px solid var(--line); }
+.panel-title { color: var(--text); }
+
+/* ===== 表格：白底、浅灰表头、清晰分隔线 ===== */
+.table { color: var(--text); background: var(--white); }
+.table > thead > tr > th {
+    background: var(--soft-bg);
+    border-bottom: 1px solid var(--line-strong);
+    color: #4a5058;
+    font-weight: 600;
+}
+.table > tbody > tr > td,
+.table > tbody > tr > th,
+.table > tfoot > tr > td { border-top: 1px solid var(--line); }
+.table-bordered { border-color: var(--line); }
+.table-bordered > thead > tr > th,
+.table-bordered > thead > tr > td,
+.table-bordered > tbody > tr > th,
+.table-bordered > tbody > tr > td,
+.table-bordered > tfoot > tr > th,
+.table-bordered > tfoot > tr > td { border-color: var(--line); }
+.table-hover > tbody > tr:hover > td { background-color: #f6f9f6; }
+.table-striped > tbody > tr:nth-of-type(odd) { background-color: #fcfdfc; }
+
+/* ===== 表单 ===== */
+.form-control {
+    background: var(--white);
+    border: 1px solid var(--line-strong);
+    color: var(--text);
+    box-shadow: none;
+}
+.form-control:focus {
+    border-color: #8bc493;
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, .12);
+}
+.form-control::placeholder { color: #a8aeb6; }
+.form-control[disabled], .form-control[readonly] { background: #f5f6f7; color: #8a9099; }
+.form-control option { background: var(--white); color: var(--text); }
+.form-group > label, .control-label { color: #4a5058; font-weight: 500; }
+.help-block { color: var(--text-muted); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+input[type="file"].form-control { padding-top: 6px; }
+
+/* ===== 按钮：白底浅色，圆角统一 ===== */
+.btn { border-radius: 6px; }
+.btn:focus { outline: 0; box-shadow: 0 0 0 3px rgba(46, 125, 50, .14); }
+.btn-default {
+    background: var(--white);
+    border-color: var(--line-strong);
+    color: #454b54;
+}
+.btn-default:hover, .btn-default:focus {
+    background: #f4f6f4;
+    border-color: #c8ced6;
+    color: #2f343c;
+}
+
+/* ===== 提示条 ===== */
+.alert { border-radius: 6px; }
+.alert .close { text-shadow: none; opacity: .45; }
+.alert .close:hover { opacity: .8; }
+
+/* ===== 标签 / 徽章 ===== */
+.label { border-radius: 6px; font-weight: 500; }
+.badge { background: #eef1f4; color: #4a5058; }
+
+/* ===== 分页 ===== */
+.pagination > li > a,
+.pagination > li > span {
+    background: var(--white);
+    border-color: var(--line-strong);
+    color: #4a5058;
+}
+.pagination > li > a:hover { background: var(--accent-soft); color: var(--accent); }
+.pagination > li.active > a,
+.pagination > li.active > span {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+.pagination > .disabled > span,
+.pagination > .disabled > span:hover {
+    background: #fafbfc;
+    border-color: var(--line);
+    color: #b6bcc4;
+}
+
+/* ===== 弹窗 ===== */
+.modal-content {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 18px 48px rgba(16, 24, 40, .18);
+}
+.modal-header { border-bottom: 1px solid var(--line); padding: 18px 22px; }
+.modal-title { color: var(--text); font-weight: 600; }
+.modal-body { padding: 22px; color: var(--text); }
+.modal-footer { border-top: 1px solid var(--line); padding: 16px 22px; }
+.modal .close { color: #6b7280; opacity: .6; text-shadow: none; }
+.modal .close:hover { opacity: .95; }
+
+/* ===== 看板卡片 / 图表容器 ===== */
+.stat-card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    transition: box-shadow .2s, transform .2s, border-color .2s;
+}
+.stat-card:hover {
+    border-color: #c9dccb;
+    box-shadow: 0 6px 20px rgba(16, 24, 40, .08);
+    transform: translateY(-2px);
+}
+.stat-card .stat-num { color: var(--accent); text-shadow: none; }
+.stat-card .stat-label { color: var(--text-muted); }
+
+.chart-box {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.chart-box .chart-title { color: var(--accent); }
+
+/* ===== 封面缩略图 ===== */
+.cover-thumb { border: 1px solid var(--line-strong); background: #f5f6f7; }
+.cover-preview { border: 1px solid var(--line-strong); }
+
+/* ===== 状态徽章（浅色系） ===== */
+.st-badge { border-radius: 6px; }
+.st-badge.st-shelf { background: #e8f5e9; color: #2e7d32; border: 1px solid #c3e6c5; }
+.st-badge.st-out { background: #fff4e3; color: #b26a00; border: 1px solid #ffdca8; }
+.st-badge.st-lost { background: #fdecea; color: #c62828; border: 1px solid #f5c2be; }
+.st-note { color: var(--text-muted); }
+
+/* 快捷筛选标签 */
+.status-tab { border-color: var(--line-strong); background: var(--soft-bg); color: #555; }
+.status-tab:hover { background: #fff; border-color: #c8ced6; color: #333; }
+.status-tab.active { color: #fff; }
+
+/* 分类标签 */
+.cat-tab { border-color: #dfe6ef; background: #f6f9fd; color: #2f7ed8; }
+.cat-tab:hover { background: #eaf2fb; color: #1c5fa8; }
+.cat-tab.active { background: #2f7ed8; border-color: #2f7ed8; color: #fff; }
+.cat-tab.active .cat-count { color: #e4eefa; }
+
+/* 被标注的行 */
+tr.row-marked td { background: #fffaf0 !important; }
+
+/* ===== 滚动条 ===== */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #f4f5f7; }
+::-webkit-scrollbar-thumb { background: #d3d8de; border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: #bcc3cb; }

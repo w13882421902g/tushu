@@ -1,0 +1,68 @@
+{% extends 'app01/layout.html' %}
+
+{% block content %}
+<div class="panel panel-default">
+    <div class="panel-heading">
+        <span class="h4">操作日志</span>
+        <span class="text-muted" style="margin-left:10px;">共 {{ total_count }} 条</span>
+    </div>
+    <div class="panel-body">
+        <form method="get" class="form-inline" style="margin-bottom:14px;">
+            <input type="text" class="form-control" name="keyword" value="{{ keyword }}"
+                   placeholder="操作人 / 对象 / 详情" style="width:200px;">
+            <select class="form-control" name="action">
+                <option value="">全部操作类型</option>
+                {% for value, label in action_choices %}
+                <option value="{{ value }}" {% if action == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <input type="date" class="form-control" name="date_from" value="{{ date_from }}" style="width:150px;">
+            <span class="text-muted">至</span>
+            <input type="date" class="form-control" name="date_to" value="{{ date_to }}" style="width:150px;">
+            <button type="submit" class="btn btn-default">筛选</button>
+            <a href="/log/list/" class="btn btn-link">重置</a>
+        </form>
+
+        <table class="table table-bordered table-hover">
+            <thead>
+            <tr>
+                <th style="width:70px;">ID</th>
+                <th style="width:130px;">操作时间</th>
+                <th style="width:100px;">操作人</th>
+                <th style="width:90px;">操作类型</th>
+                <th style="width:100px;">操作对象</th>
+                <th>操作详情</th>
+                <th style="width:130px;">IP</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for log in log_list %}
+            <tr>
+                <td>{{ log.id }}</td>
+                <td>{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+                <td>{{ log.user_name }}</td>
+                <td>
+                    {% if log.action == "login" %}<span class="label label-info">登录</span>
+                    {% elif log.action == "create" %}<span class="label label-success">新增</span>
+                    {% elif log.action == "update" %}<span class="label label-warning">修改</span>
+                    {% elif log.action == "delete" %}<span class="label label-danger">删除</span>
+                    {% elif log.action == "import" %}<span class="label label-primary">导入</span>
+                    {% elif log.action == "export" %}<span class="label label-default">导出</span>
+                    {% else %}<span class="label label-default">批量操作</span>{% endif %}
+                </td>
+                <td>{{ log.target }}</td>
+                <td>{{ log.detail }}</td>
+                <td>{{ log.ip }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center text-muted">暂无日志记录</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <nav class="pager-wrap">
+            <ul class="pagination">{{ page_string }}</ul>
+        </nav>
+    </div>
+</div>
+{% endblock %}

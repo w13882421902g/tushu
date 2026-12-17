@@ -1,0 +1,292 @@
+{% extends 'app01/layout.html' %}
+
+{% block content %}
+<div class="panel panel-default">
+    <div class="panel-heading">
+        <span class="h4">用户管理</span>
+        <button type="button" id="btnAdd" class="btn btn-success pull-right">新建用户</button>
+    </div>
+    <div class="panel-body">
+        <!-- 关键字搜索：按用户名模糊匹配，翻页保留条件 -->
+        <form class="form-inline" method="get" action="/user/list/" style="margin-bottom:12px;">
+            <div class="form-group">
+                <input type="text" class="form-control" name="keyword"
+                       value="{{ keyword }}" placeholder="按用户名搜索">
+            </div>
+            <button type="submit" class="btn btn-primary">搜 索</button>
+            {% if keyword %}
+            <a href="/user/list/" class="btn btn-default">清 空</a>
+            {% endif %}
+        </form>
+
+        <table class="table table-bordered table-hover">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>用户名</th>
+                <th>邮箱</th>
+                <th>角色</th>
+                <th>身份</th>
+                <th>状态</th>
+                <th style="width:260px;">操作</th>
+            </tr>
+            </thead>
+            <tbody id="userTbody">
+            {% for user in user_list %}
+            <tr uid="{{ user.id }}">
+                <td>{{ user.id }}</td>
+                <td>{{ user.username }}</td>
+                <td>{{ user.email|default:"-" }}</td>
+                <td>
+                    {% for role in user.roles.all %}{{ role.title }}{% if not forloop.last %}、{% endif %}{% empty %}-{% endfor %}
+                </td>
+                <td>
+                    {% if user.is_superuser %}
+                    <span class="label label-danger">超级管理员</span>
+                    {% else %}
+                    <span class="label label-default">普通用户</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if user.is_active %}
+                    <span class="label label-success">启用</span>
+                    {% else %}
+                    <span class="label label-warning">停用</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <button type="button" class="btn btn-primary btn-sm btn-edit">编辑</button>
+                    <button type="button" class="btn btn-warning btn-sm btn-reset">重置密码</button>
+                    <button type="button" class="btn btn-danger btn-sm btn-delete">删除</button>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center text-muted">暂无用户</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 新建 / 编辑 共用弹窗 -->
+<div class="modal fade" id="userModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title" id="userModalLabel">新建用户</h4>
+            </div>
+            <div class="modal-body">
+                <form id="userForm" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" id="userId" value="">
+                    <div class="form-group">
+                        <label>用户名 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="username" id="id_username"
+                               placeholder="登录账号，例如 王俊杰">
+                        <span class="text-danger error-msg" data-field="username"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>邮箱</label>
+                        <input type="email" class="form-control" name="email" id="id_email"
+                               placeholder="选填">
+                        <span class="text-danger error-msg" data-field="email"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>密码 <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" name="password" id="id_password"
+                               placeholder="至少 6 位" autocomplete="new-password">
+                        <span class="text-muted" id="pwdTip">新建用户必填；编辑时留空表示不修改密码</span>
+                        <span class="text-danger error-msg" data-field="password"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>角色</label>
+                        <div>
+                            {% for role in role_list %}
+                            <label class="checkbox-inline">
+                                <input type="checkbox" name="roles" value="{{ role.id }}"> {{ role.title }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                        <span class="text-danger error-msg" data-field="roles"></span>
+                    </div>
+                    <div class="checkbox">
+                        <label><input type="checkbox" name="is_active" id="id_is_active" checked> 启用账号</label>
+                    </div>
+                    <div class="checkbox">
+                        <label><input type="checkbox" name="is_superuser" id="id_is_superuser"> 超级管理员</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取 消</button>
+                <button id="btnSave" type="button" class="btn btn-success">保 存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal fade" id="deleteModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="alert alert-danger" style="margin:0;">
+            <h4>是否确定删除该用户？</h4>
+            <p class="text-muted">删除后该用户的借阅记录会一并移除，请谨慎操作。</p>
+            <p style="text-align:right;">
+                <button id="btnConfirmDelete" type="button" class="btn btn-danger">确 定</button>
+                <button type="button" class="btn btn-default" data-dismiss="modal">取 消</button>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- 重置密码确认弹窗 -->
+<div class="modal fade" id="resetModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="alert alert-warning" style="margin:0;">
+            <h4>是否把该用户密码重置为 123456？</h4>
+            <p style="text-align:right;">
+                <button id="btnConfirmReset" type="button" class="btn btn-warning">确 定</button>
+                <button type="button" class="btn btn-default" data-dismiss="modal">取 消</button>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    var EDIT_ID, DELETE_ID, RESET_ID;
+
+    var RULES = {
+        username: {required: true, minLen: 2, maxLen: 32, label: "用户名"},
+        password: {minLen: 6, label: "密码"},
+        email: {label: "邮箱"}
+    };
+
+    $(function () {
+        $("#btnAdd").click(openAdd);
+        $("#btnSave").click(doSave);
+        $("#userTbody").on("click", ".btn-edit", openEdit);
+        $("#userTbody").on("click", ".btn-delete", function () {
+            DELETE_ID = $(this).closest("tr").attr("uid");
+            $("#deleteModal").modal("show");
+        });
+        $("#userTbody").on("click", ".btn-reset", function () {
+            RESET_ID = $(this).closest("tr").attr("uid");
+            $("#resetModal").modal("show");
+        });
+        $("#btnConfirmDelete").click(doDelete);
+        $("#btnConfirmReset").click(doReset);
+
+        libRealtime("#userForm", RULES);
+    });
+
+    function clearErrors() {
+        $("#userForm .error-msg").text("");
+        $("#userForm .form-control").removeClass("input-error");
+    }
+
+    function openAdd() {
+        EDIT_ID = undefined;
+        $("#userForm")[0].reset();
+        clearErrors();
+        $("#id_is_active").prop("checked", true);
+        $("#id_is_superuser").prop("checked", false);
+        $("#id_password").attr("placeholder", "至少 6 位").prop("disabled", false);
+        $("#pwdTip").text("新建用户必填（至少 6 位）");
+        $("#userModalLabel").text("新建用户");
+        $("#userModal").modal("show");
+    }
+
+    function openEdit() {
+        var $tr = $(this).closest("tr");
+        EDIT_ID = $tr.attr("uid");
+        clearErrors();
+        libAjax({
+            url: "/user/detail/" + EDIT_ID + "/", type: "get",
+            onSuccess: function (res) {
+                var d = res.data;
+                $("#id_username").val(d.username);
+                $("#id_email").val(d.email);
+                $("#id_password").val("");
+                $("#pwdTip").text("留空表示不修改密码");
+                $("#id_is_active").prop("checked", !!d.is_active);
+                $("#id_is_superuser").prop("checked", !!d.is_superuser);
+                $("input[name='roles']").prop("checked", false);
+                $.each(d.roles, function (i, rid) {
+                    $("input[name='roles'][value='" + rid + "']").prop("checked", true);
+                });
+                $("#userModalLabel").text("编辑用户");
+                $("#userModal").modal("show");
+            }
+        });
+    }
+
+    function collectData() {
+        var data = $("#userForm").serializeArray().filter(function (item) {
+            // 未勾选的 checkbox 不会进入 serializeArray，这里统一转成 on/off
+            return true;
+        });
+        var map = {username: "", email: "", password: ""};
+        var roles = [];
+        $.each(data, function (i, item) {
+            if (item.name === "roles") {
+                roles.push(item.value);
+            } else if (item.name in map) {
+                map[item.name] = item.value;
+            }
+        });
+        return {
+            username: map.username,
+            email: map.email,
+            password: map.password,
+            roles: roles,
+            is_active: $("#id_is_active").is(":checked") ? "on" : "",
+            is_superuser: $("#id_is_superuser").is(":checked") ? "on" : ""
+        };
+    }
+
+    function doSave() {
+        clearErrors();
+        var errors = libCheckAll("#userForm", RULES);
+        if (!EDIT_ID && (!errors || !errors.password)) {
+            var pwd = ($("#id_password").val() || "").trim();
+            if (!pwd) {
+                errors = errors || {};
+                errors.password = "新建用户必须设置密码";
+            }
+        }
+        if (errors) {
+            showFieldErrors("#userForm", errors);
+            return;
+        }
+
+        var url = EDIT_ID ? "/user/edit/" + EDIT_ID + "/" : "/user/add/";
+        libAjax({
+            url: url, data: collectData(),
+            onSuccess: function () { $("#userModal").modal("hide"); location.reload(); },
+            onError: function (res) {
+                showFieldErrors("#userForm", res.errors);
+                if (res.error && $.isEmptyObject(res.errors || {})) alert(res.error);
+            }
+        });
+    }
+
+    function doDelete() {
+        libAjax({
+            url: "/user/delete/" + DELETE_ID + "/", type: "get",
+            onSuccess: function () { $("#deleteModal").modal("hide"); location.reload(); },
+            onError: function (res) { alert(res.error || "删除失败"); }
+        });
+    }
+
+    function doReset() {
+        libAjax({
+            url: "/user/reset/" + RESET_ID + "/", type: "get",
+            onSuccess: function (res) { $("#resetModal").modal("hide"); alert(res.message || "密码已重置"); },
+            onError: function (res) { alert(res.error || "重置失败"); }
+        });
+    }
+</script>
+{% endblock %}

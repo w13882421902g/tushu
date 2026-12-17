@@ -1,0 +1,13 @@
+# 书库借阅管理系统 · 运行依赖
+# 本机验证环境：Python 3.13.5 + Django 6.1.4 + MySQL 9.4.0
+# 代码只用了 Django 通用 API，Django 4.2 ~ 6.x 均可运行
+
+Django>=4.2,<7.0
+
+# MySQL 驱动二选一：装了 mysqlclient 就用它（推荐），否则自动回退 PyMySQL
+mysqlclient>=2.2.1
+PyMySQL>=1.1.1
+
+Pillow>=10.0.0
+openpyxl>=3.1.2
+cryptography>=41.0.0

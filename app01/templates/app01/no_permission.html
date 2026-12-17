@@ -1,0 +1,23 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>无权限</title>
+    <link rel="stylesheet" href="{% static 'plugins/bootstrap-3.4.1/css/bootstrap.min.css' %}">
+</head>
+<body>
+<div class="container" style="margin-top:120px; max-width:520px;">
+    <div class="panel panel-danger">
+        <div class="panel-heading">
+            <h3 class="panel-title">403 无访问权限</h3>
+        </div>
+        <div class="panel-body">
+            <p>{{ message|default:"你没有权限访问该功能" }}</p>
+            <a href="/home/" class="btn btn-default">返回首页</a>
+            <a href="/logout/" class="btn btn-danger">注销登录</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>
