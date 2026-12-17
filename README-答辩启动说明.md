@@ -14,7 +14,7 @@
 | 普通读者 | `王俊杰`、`谢道驰`、`灭建国`、`小浣熊` | `123456` | 浏览图书目录、查看本人借阅记录、批量归还本人未还记录；管理类页面 403 |
 
 ## 三、启动步骤（按顺序执行）
-1. 确认 MySQL 已启动（服务名 `MySQL94`，端口 3306），数据库连接配置见 `.env`（库名 `library`，用户 `root`，密码 `123qwe`）。
+1. 确认 MySQL 已启动（服务名 `MySQL94`，端口 3306），数据库连接配置见 `.env`（库名 `library`，用户 `root`，密码填本机 MySQL 的密码；可参考 `.env.example` 复制一份）。
 2. 进入项目目录：
    ```powershell
    cd "C:\Users\30343\Desktop\信息管理系统(1)"
@@ -111,7 +111,7 @@
 1. **补回丢失的核心模块** `app01/utils/book_status.py`：原文件在下载时只剩 0 字节的 `.crdownload` 残骸，导致 `book.py`、`borrow.py`、`init_demo`、`sync_book_status`、单元测试全部导入失败。按调用契约重建，提供 `STATUS_SHELF/OUT/LOST`、`UNRETURNED_STATUS`、`active_borrow_count`、`resolve_status`、`resolve_status_text`、`sync_book_status`、`sync_books`。
 2. **补回丢失的页面** `templates/app01/user_list.html`：用户管理页原先 500（TemplateDoesNotExist）。按现有 role_list 风格重建，含搜索、新建/编辑弹窗、重置密码、删除确认、前端实时校验。
 3. **修复启动即报错**：`library/__init__.py` 里 PyMySQL 把自己伪装成 MySQLdb 1.4.6，Django 要求 ≥2.2.1 直接拒绝启动。改为优先用 mysqlclient、缺失时才回退 PyMySQL 并把 `version_info` 修正到 2.2.1。
-4. **修正数据库连接**：`.env` 的密码是原开发机的，本机改为 `123qwe`；确认 MySQL 9.4 的 `library` 库可用，已执行 `migrate`（补 `0002_operationlog`）与 `init_demo`。
+4. **修正数据库连接**：`.env` 的密码是原开发机的，已改成本机 MySQL 的 root 密码（写在 `.env` 里，不入库）；确认 MySQL 9.4 的 `library` 库可用，已执行 `migrate`（补 `0002_operationlog`）与 `init_demo`。
 5. **加固验证码**：原来硬编码 `C:\Windows\Fonts\arial.ttf`，换机器没这个字体就登录页 500；改为多字体候选 + Pillow 默认字体兜底。
 6. **整理工程文件**：删除 2 个下载残骸（`.crdownload`）和过期运行日志；补齐 `.gitignore`；`requirements.txt` 与实际验证环境对齐（Django 4.2~6.x、mysqlclient 优先、去掉未使用的 requests）；新增 `启动项目.bat`。
 7. **回归验证**：`manage.py check` 0 问题；10 个单元测试全通过；管理员 15 个页面/接口、读者 3 个页面 + 5 个越权页均返回预期状态码；用户/分类/图书/借阅的增删改查与 Excel 导出在事务内跑通。
